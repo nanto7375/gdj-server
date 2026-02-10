@@ -18,14 +18,17 @@ export enum Environment {
   Test = 'test',
 }
 
+export enum LogLevel {
+  Error = 'error',
+  Warn = 'warn',
+  Info = 'info',
+  Verbose = 'verbose',
+  Debug = 'debug',
+}
+
 export class EnvironmentVariables {
   @IsOptional()
-  @IsIn([
-    Environment.Development,
-    Environment.Production,
-    Environment.Local,
-    Environment.Test,
-  ])
+  @IsIn(Object.values(Environment))
   GDJ_ENV: Environment = Environment.Development;
 
   @Type(() => Number)
@@ -33,10 +36,10 @@ export class EnvironmentVariables {
   @IsNumber({ allowInfinity: false, allowNaN: false })
   GDJ_PORT: number = 3000;
 
-  GDJ_SERVER_VERSION: string;
-
   @IsOptional()
-  GDJ_LOG_LEVEL: 'error' | 'warn' | 'info' | 'verbose' | 'debug' = 'info';
+  GDJ_LOG_LEVEL: LogLevel = LogLevel.Info;
+
+  GDJ_SERVER_VERSION: string;
 
   // Database Information
   GDJ_MYSQL_DB: string;
@@ -80,19 +83,15 @@ export class EnvironmentVariables {
   })
   GDJ_JWT_REFRESH_TOKEN_RENEWAL_PERIOD: number;
 
-  // Timezone / Locale -> 서버별로 설정시 변경
   @IsOptional()
   GDJ_TZ: string = 'Asia/Seoul';
+
   @IsOptional()
   GDJ_LOCALE: string = 'ko-KR';
 
   @Type(() => String)
-  @Transform(({ value }) => {
-    if (value === 'true') return true;
-    else return false;
-  })
+  @Transform(({ value }) => value === 'true')
   @IsOptional()
-  @IsBoolean()
   GDJ_DB_SYNC: boolean = false;
 
   @Type(() => Number)
@@ -132,7 +131,6 @@ export const validateConfig = (env: Record<string, any>) => {
   const envInstance = plainToInstance(EnvironmentVariables, env, {
     enableImplicitConversion: true,
     exposeDefaultValues: true,
-    exposeUnsetFields: true,
   });
 
   validateSync(envInstance, {
